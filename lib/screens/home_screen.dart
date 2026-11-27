@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'tap_gesture_screen.dart';
 import 'drag_canvas_screen.dart';
 import 'scale_swipe_screen.dart';
+import 'signature_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -43,11 +44,9 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('GesturLab — Menu Praktikum'),
       ),
-      // Mendeteksi swipe horizontal pada seluruh badan halaman
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onHorizontalDragEnd: (details) {
-          // Swipe dari kanan ke kiri membuka Screen 2 secara cepat
           final velocity = details.primaryVelocity;
           if (velocity != null && velocity < -300) {
             Navigator.push(
@@ -61,7 +60,6 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Banner Instruksi
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -97,7 +95,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               const Text(
-                'Daftar Screen Praktikum (4 Screen Aktif)',
+                'Daftar Screen Praktikum (5 Screen Aktif)',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -127,27 +125,41 @@ class HomeScreen extends StatelessWidget {
                       number: 'SCREEN 3',
                       title: 'Kanvas Drag & Drop (Pan Gesture)',
                       subtitle:
-                          'Menyeret objek bebas (onPanUpdate) ke zona target.',
+                          'Menyeret objek bebas (onPanUpdate) dengan rintangan & nyawa.',
                       icon: Icons.open_with,
                       accentColor: const Color(0xFF059669),
                       previewDetail:
                           'Screen 3 memanfaatkan onPanStart, onPanUpdate, dan onPanEnd '
-                          'untuk memindahkan posisi widget berdasarkan koordinat delta (dx, dy).',
+                          'untuk memindahkan posisi widget sambil menghindari Zona Bahaya.',
                       destination: const DragCanvasScreen(),
                     ),
                     const SizedBox(height: 12),
                     _buildMenuCard(
                       context: context,
                       number: 'SCREEN 4',
-                      title: 'Pinch-to-Zoom & Swipe Galeri',
+                      title: 'Pinch-to-Zoom & Decision Cards',
                       subtitle:
-                          'Skala dua jari (onScaleUpdate) & usap antar kartu.',
+                          'Skala dua jari & kartu geser ala Tinder (SETUJU / LEWATI).',
                       icon: Icons.pinch,
                       accentColor: const Color(0xFFD97706),
                       previewDetail:
-                          'Screen 4 menggabungkan onScaleUpdate untuk memperbesar dan memutar '
-                          'kartu serta onHorizontalDragEnd untuk navigasi galeri.',
+                          'Screen 4 menggabungkan onScaleUpdate untuk memperbesar kartu '
+                          'serta geser horizontal dengan ambang batas ±120 piksel.',
                       destination: const ScaleSwipeScreen(),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMenuCard(
+                      context: context,
+                      number: 'SCREEN 5',
+                      title: 'Kanvas Tanda Tangan Digital',
+                      subtitle:
+                          'Menggambar coretan bebas dengan CustomPainter & 3 warna pena.',
+                      icon: Icons.draw,
+                      accentColor: const Color(0xFF7C3AED),
+                      previewDetail:
+                          'Screen 5 mengombinasikan GestureDetector (onPanStart, onPanUpdate, onPanEnd) '
+                          'dan CustomPainter untuk menggambar coretan jari pengguna di layar.',
+                      destination: const SignatureScreen(),
                     ),
                   ],
                 ),
