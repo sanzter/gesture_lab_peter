@@ -13,9 +13,12 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
   double _posY = 40.0;
   bool _isDragging = false;
   int _score = 0;
+  int _lives = 3;
 
   static const double _objectSize = 72.0;
   static const double _targetSize = 110.0;
+  static const double _obstacleWidth = 130.0;
+  static const double _obstacleHeight = 80.0;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +40,6 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
       ),
       body: Column(
         children: [
-          // Bar Informasi Koordinat & Skor
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -46,21 +48,20 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Posisi: (${_posX.toStringAsFixed(0)}, ${_posY.toStringAsFixed(0)})',
+                  'Pos: (${_posX.toStringAsFixed(0)}, ${_posY.toStringAsFixed(0)})',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
+                    fontSize: 13,
                   ),
                 ),
-                Text(
-                  _isDragging ? 'Status: Menyeret...' : 'Status: Diam',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                    color: _isDragging
-                        ? const Color(0xFF059669)
-                        : const Color(0xFF64748B),
-                  ),
+                Row(
+                  children: List.generate(3, (index) {
+                    return Icon(
+                      index < _lives ? Icons.favorite : Icons.favorite_border,
+                      color: const Color(0xFFDC2626),
+                      size: 20,
+                    );
+                  }),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -76,39 +77,76 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
+                      fontSize: 13,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          // Kanvas Interaktif
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final maxX = constraints.maxWidth - _objectSize;
                 final maxY = constraints.maxHeight - _objectSize;
 
-                // Posisi Drop Zone di sudut kanan bawah kanvas
                 final targetLeft = constraints.maxWidth - _targetSize - 24;
                 final targetTop = constraints.maxHeight - _targetSize - 24;
 
+                final obstacleLeft =
+                    (constraints.maxWidth - _obstacleWidth) / 2;
+                final obstacleTop =
+                    (constraints.maxHeight - _obstacleHeight) / 2;
+
                 return Stack(
                   children: [
-                    // Panduan Latar Belakang
                     const Positioned(
                       top: 14,
                       left: 16,
                       right: 16,
                       child: Text(
-                        'Seret ikon roket ke dalam Zona Target hijau di kanan bawah!',
+                        'Seret roket ke Zona Target hijau dan hindari Zona Bahaya merah!',
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 13,
                         ),
                       ),
                     ),
-                    // Zona Target (Drop Zone)
+                    Positioned(
+                      left: obstacleLeft,
+                      top: obstacleTop,
+                      child: Container(
+                        width: _obstacleWidth,
+                        height: _obstacleHeight,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFFDC2626),
+                            width: 2.5,
+                          ),
+                        ),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: Color(0xFFDC2626),
+                              size: 28,
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'ZONA BAHAYA',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF991B1B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     Positioned(
                       left: targetLeft,
                       top: targetTop,
@@ -144,28 +182,62 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
                         ),
                       ),
                     ),
-                    // Objek yang Dapat Diseret (Draggable Widget via GestureDetector)
                     Positioned(
                       left: _posX,
                       top: _posY,
                       child: GestureDetector(
-                        onPanStart: (_) {
-                          setState(() => _isDragging = true);
-                        },
+                        onPanStart: (_) => setState(() => _isDragging = true),
                         onPanUpdate: (details) {
+                          if (!_isDragging) return;
+
+                          final nextX =
+                              (_posX + details.delta.dx).clamp(0.0, maxX);
+                          final nextY =
+                              (_posY + details.delta.dy).clamp(0.0, maxY);
+
+                          final hitObstacle =
+                              nextX < obstacleLeft + _obstacleWidth &&
+                              nextX + _objectSize > obstacleLeft &&
+                              nextY < obstacleTop + _obstacleHeight &&
+                              nextY + _objectSize > obstacleTop;
+
+                          if (hitObstacle) {
+                            setState(() {
+                              _isDragging = false;
+                              _posX = 40.0;
+                              _posY = 40.0;
+                              _lives--;
+                              if (_lives <= 0) {
+                                _lives = 3;
+                                _score = 0;
+                              }
+                            });
+
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: const Color(0xFFDC2626),
+                                content: Text(
+                                  'Peringatan: Menyentuh Zona Bahaya! Sisa nyawa: $_lives',
+                                ),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                            return;
+                          }
+
                           setState(() {
-                            _posX = (_posX + details.delta.dx).clamp(0.0, maxX);
-                            _posY = (_posY + details.delta.dy).clamp(0.0, maxY);
+                            _posX = nextX;
+                            _posY = nextY;
                           });
                         },
                         onPanEnd: (_) {
+                          if (!_isDragging) return;
                           setState(() => _isDragging = false);
 
-                          // Hitung titik tengah objek roket
                           final centerX = _posX + (_objectSize / 2);
                           final centerY = _posY + (_objectSize / 2);
 
-                          // Periksa apakah titik tengah masuk ke dalam Drop Zone
                           final isInsideTarget =
                               centerX >= targetLeft &&
                               centerX <= (targetLeft + _targetSize) &&
@@ -178,6 +250,7 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
                               _posX = 40.0;
                               _posY = 40.0;
                             });
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('Tepat sasaran! +10 Poin.'),
