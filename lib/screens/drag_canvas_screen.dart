@@ -218,7 +218,7 @@ class _DragCanvasScreenState extends State<DragCanvasScreen> {
                               SnackBar(
                                 backgroundColor: const Color(0xFFDC2626),
                                 content: Text(
-                                  'Peringatan: Menyentuh Zona Bahaya! Sisa nyawa: $_lives',
+                                  'Peringatan: Roket menyentuh Zona Bahaya! Sisa nyawa: $_lives',
                                 ),
                                 duration: const Duration(seconds: 2),
                               ),
